@@ -11,8 +11,11 @@ RENDER/
 
 # Not for publication
 FIGURES/
-REFERENCES/Muthen1983.pdf
+# Reference papers and manuals (copyrighted) and their extracted text
+REFERENCES/*.pdf
+REFERENCES/*.PDF
 REFERENCES/LLM_OUT/
+REFERENCES/llm_out/
 project.yml.bak
 
 # Participant data never belongs in the project

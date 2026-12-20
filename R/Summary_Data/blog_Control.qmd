@@ -103,7 +103,7 @@ lavaan and Mplus fit limited-information least squares factor models for binary 
 
 WLSMV, the default estimator for binary and ordinal items in lavaan [@rosseel2012] and in Mplus [@muthen2017], fits a factor model to summaries of the data and not to the records. (WLSMV stands for diagonally weighted least squares with robust standard errors and a mean- and variance-adjusted test statistic.) Bengt Muthén describes the estimator as first computing the tetrachoric or polychoric correlation matrix and then fitting the model to that matrix [@muthen2005]. The first step also produces the thresholds (the cut points on each item's latent scale) and the sampling covariance matrix of the thresholds and correlations (which lavaan calls `NACOV`, or Gamma), and the second step builds the standard errors and the test statistic from them. Mplus does not let a user split the 2 steps. For binary or ordinal items Mplus accepts only a correlation matrix as summary data [@muthen2017], and, as Linda Muthén has explained, correct standard errors and test statistics also need a weight matrix, so Mplus requires the raw data [@muthen2009]. lavaan, in contrast, allows the user to fit the model from the summary statistics alone.
 
-The name for this design is limited information. @muthen1983 used the term for estimators that use only the univariate and bivariate information in the data (for binary items, the proportion correct on each item and the 2 by 2 table for each pair of items), and full information for maximum likelihood estimators that use the whole multiway table of response patterns. For 4 binary items the whole table has 16 cells. WLSMV sees it only through the 4 thresholds and the 6 tetrachoric correlations, so the way responses to 3 or more items go together never enters the estimates or the test of fit. The weight matrix behind the standard errors does use sample information up to fourth-order moments [@muthen1983], which is why the saved file has to carry `nacov`. Muthén motivated limited information by the heavy computation that maximum likelihood needs for categorical responses, and he noted that 2 early comparisons with maximum likelihood showed little loss of information. For continuous indicators under multivariate normality the 2 approaches are equivalent [@muthen1983], since the means and covariances hold all the information in the data about the model, which is why sharing a covariance matrix has long been enough for maximum likelihood with continuous indicators.
+The name for this design is limited information. @muthen1983 used the term for estimators that use only the univariate and bivariate information in the data (for binary items, the proportion correct on each item and the 2 by 2 table for each pair of items), and full information for maximum likelihood estimators that use the whole multiway table of response patterns. For 4 binary items the whole table has 16 cells. WLSMV sees it only through the 4 thresholds and the 6 tetrachoric correlations, so the way responses to 3 or more items go together never enters the estimates or the test of fit. The weight matrix behind the standard errors does use sample information up to fourth-order moments [@muthen1983], which is why the saved file has to carry `nacov`. Muthén motivated limited information by the heavy computation that maximum likelihood needs for categorical responses, and he noted that 2 early comparisons with maximum likelihood showed little loss of information. For continuous indicators under multivariate normality the 2 approaches are equivalent [@muthen1983], since the means and covariances hold all the information in the data about the model, which is why sharing a covariance matrix has long been enough for maximum likelihood with continuous indicators. Notes [1](#note-1) and [2](#note-2) at the end of the post say what least squares means here and why Mplus reports no CFI or TLI when it fits categorical items by maximum likelihood.
 
 :::
 
@@ -123,7 +123,7 @@ The example that follows answers 1 question: does a lavaan refit from saved summ
 
 The spelling data [@thissen1993, Table 4.1] are responses from `r ss$sample_nobs` undergraduates to 4 words from a verbally administered spelling test (*infidelity*, *panoramic*, *succumb*, and *girder*), each scored 1 if spelled correctly. No responses are missing.
 
-The model has 1 factor ($f$) and 4 binary indicators. The factor variance is fixed at 1 and all 4 loadings are free (`std.lv = TRUE` in lavaan; `f BY u1* u2 u3 u4; f@1;` in Mplus). Each item has 1 threshold. The sample statistics are 6 tetrachoric correlations and 4 thresholds, and the model has 8 free parameters (4 loadings, 4 thresholds), which leaves 2 degrees of freedom. Every run below has to report df = 2; a run that does not has fit a different model.
+The model has 1 factor ($f$) and 4 binary indicators. The factor variance is fixed at 1 and all 4 loadings are free (`std.lv = TRUE` in lavaan; `f BY u1* u2 u3 u4; f@1;` in Mplus). Each item has 1 threshold. The sample statistics are 6 tetrachoric correlations and 4 thresholds, and the model has 8 free parameters (4 loadings, 4 thresholds), which leaves 2 degrees of freedom. Every run below has to report df = 2; a run that does not has fit a different model. (This holds for Mplus from version 6 on. Earlier versions estimated the WLSMV degrees of freedom from the data, so the same model could report different values [@muthen2010; @asparouhov2010].)
 
 ## Delta and theta
 
@@ -156,8 +156,11 @@ The Mplus input for the delta run is below (the theta run differs only in `PARAM
 ```{r}
 #| label: show-inp
 #| class-output: "r"
-inp <- readLines(file.path(mplus_dir, "spelling_delta.inp"))
-inp <- sub('FILE = ".*[/\\\\]([^/\\\\]+)";', 'FILE = "\\1";', inp)
+# MplusAutomation wraps a long FILE path across lines, so strip the folder
+# from the joined text rather than line by line.
+inp <- paste(readLines(file.path(mplus_dir, "spelling_delta.inp")), collapse = "\n")
+inp <- gsub('FILE = "[^"]*[/\\\\]([^/\\\\"]+)";', 'FILE = "\\1";', inp, perl = TRUE)
+inp <- strsplit(inp, "\n", fixed = TRUE)[[1]]
 cat(inp[nzchar(trimws(inp))], sep = "\n")
 ```
 
@@ -341,7 +344,7 @@ The same boundary applies to reuse across a sequence of models. A sequence of in
 
 ## Software
 
-lavaan `r vers[["lavaan"]]`, MplusAutomation `r vers[["MplusAutomation"]]`, `r sub("VERSION ", "", vers[["Mplus"]])`, and `r vers[["R"]]`. The R scripts, Mplus output, and saved summary statistics are in the project folder for this post.
+lavaan `r vers[["lavaan"]]`, MplusAutomation `r vers[["MplusAutomation"]]`, `r sub("VERSION ", "", vers[["Mplus"]])`, and `r vers[["R"]]`. The R scripts, Mplus output, and saved summary statistics are on GitHub at <https://github.com/rnj0nes/Lavaan_Summary_Data> (the spelling data and the 2 images are not, and the README there says how to rebuild the data from the pattern counts in the postscript [@thissen1993, Table 4.1]).
 
 :::
 
@@ -371,6 +374,38 @@ sp <- tab[rep(seq_len(nrow(tab)), tab$n), c("u1", "u2", "u3", "u4")]
 ```
 
 The table carries no identifiers. Where the items or the groups are sensitive, cells with counts of 1 or 2 deserve a check before release, since a rare pattern in a small group can point to a person. Table 4.1 has several such cells, which pose no risk for spelling items. The method suits short scales only. The number of possible patterns grows as $2^k$ for $k$ binary items (and faster for ordinal items), so for 20 binary items there are more than a million possible patterns, most observed once or not at all, and the table approaches the raw file itself.
+
+:::
+
+::: {.page}
+
+## Notes
+
+### Note 1. Least squares, maximum likelihood, and limited information {#note-1}
+
+Least squares names a fit function. A least squares estimator chooses the parameters ($\theta$) that minimize a weighted sum of squared differences between a vector of sample statistics ($s$) and the values the model implies for them ($\sigma(\theta)$): $F(\theta) = \big(s - \sigma(\theta)\big)' W^{-1} \big(s - \sigma(\theta)\big)$, which is equation 17 of @muthen1983. The members of the family differ only in the weight matrix $W$. Unweighted least squares (ULS) uses an identity matrix, so every squared residual counts the same; generalized least squares (GLS) builds $W$ from the sample covariance matrix; weighted least squares (WLS) uses the full asymptotic covariance matrix of $s$; and diagonally weighted least squares (DWLS), the estimator inside WLSMV, keeps only the diagonal of that matrix to estimate the parameters and brings the full matrix back for the standard errors and the test statistic.
+
+What changes between continuous and categorical indicators is the vector $s$. For continuous indicators, $s$ holds the observed means, variances, and covariances. For binary and ordinal indicators, $s$ holds the thresholds and the tetrachoric or polychoric correlations, which are statistics of the latent responses ($y^*$) and come out of step one. A least squares fit to categorical items therefore minimizes the distance between the observed and model-implied thresholds and latent correlations, not the distance between an observed and a model-implied covariance matrix.
+
+Maximum likelihood (ML) is a different fit function. For continuous indicators, the ML discrepancy, $F_{ML} = \log|\Sigma(\theta)| + \mathrm{tr}\big(S\,\Sigma(\theta)^{-1}\big) - \log|S| - p$ (for $p$ indicators), compares the sample covariance matrix $S$ with the model-implied matrix $\Sigma(\theta)$, but it is not a sum of squares. Under multivariate normality the means and covariances are sufficient statistics (they carry all the information in the data about the model), so ML fit to them is full-information ML, and GLS is asymptotically equivalent to it [@muthen1983]. Without normality, Browne's asymptotically distribution-free (ADF) estimator applies WLS to the means and covariances with a weight matrix built from third- and fourth-order moments [@muthen1983, p. 52].
+
+The habit of saying "maximum likelihood" for continuous indicators and "least squares" for categorical indicators reflects the defaults in programs such as Mplus and lavaan, not a rule. ML is the default for continuous indicators because, under normality, it is cheap to compute from the moments and loses nothing. For categorical indicators, full-information ML has to integrate over the factors (each factor adds a dimension of integration), and @muthen1983 gave that computing burden as the reason for limited-information least squares. Either fit function can be used with either kind of data: Mplus and item response theory (IRT) programs fit categorical items by ML, and continuous indicators can be fit by ULS, GLS, or ADF.
+
+:::
+
+::: {.page}
+
+### Note 2. Mplus maximum likelihood with categorical items, and fit indices {#note-2}
+
+Mplus can fit a model like the one in this post by full-information ML (`ESTIMATOR = ML;` or `MLR;`, with the items declared `CATEGORICAL`). The output then gives the loglikelihood, AIC, and BIC, but no chi-square test against an unrestricted model of the sample statistics, and no CFI, TLI, RMSEA, or SRMR. Linda Muthén gives the reason: when numerical integration is required, means, variances, and covariances are not sufficient statistics for model estimation, so chi-square and related fit statistics are not available [@muthen2016]. Bengt Muthén points users instead to TECH10, which compares the model with the univariate and bivariate distributions of the items [@muthen2019], or to likelihood-ratio tests of nested models.
+
+Mplus does report 1 overall test under categorical ML: a chi-square that compares the observed multiway frequency table of response patterns with the table the model predicts [@muthen2007]. For the 4 spelling items the table has 16 cells, so the test would work here. With more than 8 categorical items, Linda Muthén writes, the test is not useful [@muthen2007]; most cells are then empty or nearly empty, the same problem the postscript describes for frequency tables.
+
+None of this applies to ML with continuous indicators. Under multivariate normality the means and covariances are sufficient statistics, so an unrestricted model of those moments exists, the fitted model can be tested against it, and Mplus reports chi-square, CFI, TLI, RMSEA, and SRMR (scaled versions under MLR).
+
+Programs built for IRT take a different route. flexMIRT fits the same kind of full-information model and then tests fit with M2 [@maydeuolivares2005; @cai2013], a statistic that uses only the univariate and bivariate margins of the response-pattern table. M2 is a weighted sum of squared differences between the observed and the model-implied marginal proportions (the proportion correct on each item and on each pair of items), so it is a limited-information test of a full-information fit. When the full table is sparse, tests based on M2 keep better control of the Type I error rate than the full-information tests [@cai2013]. flexMIRT reports an RMSEA based on M2 and, after fitting a zero-factor null model (`FitNullModel = Yes;`), a Tucker-Lewis index based on M2 as well as on the full-information G2 and X2 statistics [@houts2024, pp. 46-47]; I found no CFI in its manual. The R package mirt [@chalmers2012] does the same through its [`M2()`](https://search.r-project.org/CRAN/refmans/mirt/html/M2.html) function, which returns RMSEA and SRMSR and, with `calcNull = TRUE`, what its documentation calls the limited-information TLI and CFI.
+
+Mplus has the pieces for the same calculation, since TECH10 already sets the model-implied univariate and bivariate tables beside the observed ones. In 2012 Bengt Muthén wrote that the work of Albert Maydeu-Olivares on such tests was on the list to add to Mplus [@muthen2012]; I found no later statement that it was added. A TLI or CFI for categorical ML in Mplus is therefore possible in principle, from an M2-type statistic for the fitted model and a null model, but as far as the Statmodel documents I found show, it is not implemented.
 
 :::
 
