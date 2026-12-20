@@ -70,3 +70,24 @@ Opening instruction (summary): revise prose to the academic writing style; drop 
 ### Status
 Current state: blog_Control.qmd, 010-Fit-models.R, bibliography.bib, and 2 figures (modified Rockwell, Thissen table) revised and written; limited-information paragraph and modified image added; post not yet re-rendered with any of today's changes.
 Next steps: Rich runs R/Summary_Data/blog_Driver.R, then reviews the rendered post (page 1 modified image and its wrap, limited-information paragraph, SRMR and TLI paragraphs, postscript figure and its full-information sentence), the new RESULTS files (srmr_check, tli_check), and the HTML head meta tags.
+
+## 2026-12-20 (later): Publish project to GitHub
+
+Opening instruction (summary): post the whole project to the new repo rnj0nes/Lavaan_Summary_Data before posting the blog; probably leave out FIGURES.
+
+### Decisions
+- Public repo https://github.com/rnj0nes/Lavaan_Summary_Data created; one commit (049ea2d) on main. Lavaan_Summary_Data/ is now its own git repo nested inside the BlogPosts repo, which does not track it.
+- .gitignore excludes FIGURES/, RENDER/, .quarto/, project.yml.bak, .DS_Store, REFERENCES/Muthen1983.pdf and REFERENCES/LLM_OUT/ (copyrighted paper and its full text), and data-format extensions.
+- REPORTS/*.html published by Rich's choice, although they embed the Rockwell and Thissen images and contain some /Users paths.
+- Mplus .out files in R/MPLUS_OUTPUT/Summary_Data_spelling/ kept, with the local data path replaced by <MPLUS>/ in the working files themselves. A rerun of Mplus will restore the real path; redact again before committing.
+- TEMPLATES/reference_*.docx scrubbed with _AgentKit/scrub_reference_docs.py before publishing, as AGENTS.md requires.
+- SESSION_LOGS.md was published as is; it names the Dropbox HCAP-R25 Etudes path.
+
+### Open questions
+- Resolved the same day: gh reinstalled from the Apple-silicon Homebrew (/opt/homebrew/bin/gh, 2.108.0, arm64); a clone through gh now works. Other Intel Homebrew packages under /usr/local may still need the same move.
+- Resolved the same day: sess 3.6.0 installed in the main R library (/Library/Frameworks/R.framework/.../library), matching vscode-R 3.6.0.
+- project.yml links: github is still empty; fill in the repo URL if wanted.
+
+### Status
+Current state: The project is public on GitHub without FIGURES or the Muthen (1983) PDF; the blog post itself is not yet posted.
+Next steps: Post the blog; redact the data path in the Mplus .out files again after any Mplus rerun, before committing.
