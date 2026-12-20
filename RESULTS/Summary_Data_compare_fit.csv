@@ -1,0 +1,49 @@
+"parameterization","source","measure","label","value"
+"delta","Mplus","npar","Free parameters",8
+"delta","Mplus","chisq","Chi-square",0.197032928466797
+"delta","Mplus","df","df",2
+"delta","Mplus","pvalue","p",0.906180799007416
+"delta","Mplus","cfi","CFI",1
+"delta","Mplus","tli","TLI",1
+"delta","Mplus","rmsea","RMSEA",0
+"delta","Mplus","srmr","SRMR",0.00628568138927221
+"delta","lavaan raw","npar","Free parameters",8
+"delta","lavaan raw","chisq","Chi-square",0.196733937222022
+"delta","lavaan raw","df","df",2
+"delta","lavaan raw","pvalue","p",0.906316253104942
+"delta","lavaan raw","cfi","CFI",1
+"delta","lavaan raw","tli","TLI",1.03149679203003
+"delta","lavaan raw","rmsea","RMSEA",0
+"delta","lavaan raw","srmr","SRMR",0.00743867643480335
+"delta","lavaan summary","npar","Free parameters",8
+"delta","lavaan summary","chisq","Chi-square",0.196733937222022
+"delta","lavaan summary","df","df",2
+"delta","lavaan summary","pvalue","p",0.906316253104942
+"delta","lavaan summary","cfi","CFI",1
+"delta","lavaan summary","tli","TLI",1.03149679203003
+"delta","lavaan summary","rmsea","RMSEA",0
+"delta","lavaan summary","srmr","SRMR",0.00743867643480335
+"theta","Mplus","npar","Free parameters",8
+"theta","Mplus","chisq","Chi-square",0.197030320763588
+"theta","Mplus","df","df",2
+"theta","Mplus","pvalue","p",0.906181931495667
+"theta","Mplus","cfi","CFI",1
+"theta","Mplus","tli","TLI",1
+"theta","Mplus","rmsea","RMSEA",0
+"theta","Mplus","srmr","SRMR",0.0062886462546885
+"theta","lavaan raw","npar","Free parameters",8
+"theta","lavaan raw","chisq","Chi-square",0.196733937404702
+"theta","lavaan raw","df","df",2
+"theta","lavaan raw","pvalue","p",0.906316253022159
+"theta","lavaan raw","cfi","CFI",1
+"theta","lavaan raw","tli","TLI",1.03149679202684
+"theta","lavaan raw","rmsea","RMSEA",0
+"theta","lavaan raw","srmr","SRMR",0.00743867699803076
+"theta","lavaan summary","npar","Free parameters",8
+"theta","lavaan summary","chisq","Chi-square",0.196733937404702
+"theta","lavaan summary","df","df",2
+"theta","lavaan summary","pvalue","p",0.906316253022159
+"theta","lavaan summary","cfi","CFI",1
+"theta","lavaan summary","tli","TLI",1.03149679202684
+"theta","lavaan summary","rmsea","RMSEA",0
+"theta","lavaan summary","srmr","SRMR",0.00743867699803076

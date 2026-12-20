@@ -1,0 +1,13 @@
+"name","value"
+"delta sample_cov",TRUE
+"delta sample_mean",TRUE
+"delta sample_th",TRUE
+"delta sample_nobs",TRUE
+"delta wls_v",TRUE
+"delta nacov",TRUE
+"theta sample_cov",TRUE
+"theta sample_mean",TRUE
+"theta sample_th",TRUE
+"theta sample_nobs",TRUE
+"theta wls_v",TRUE
+"theta nacov",TRUE

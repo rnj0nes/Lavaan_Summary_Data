@@ -1,0 +1,382 @@
+---
+title: "Reproducibility Duplicaducibility: refitting a lavaan WLSMV model from its own summary statistics"
+author: "Rich Jones\\*"
+description: "How to save the summary statistics behind a lavaan WLSMV factor analysis of binary items with lavH1() and lavMoments, refit the model from them alone, and compare the results with the raw-data fit and with Mplus under the delta and theta parameterizations."
+keywords:
+  - lavaan
+  - Mplus
+  - WLSMV
+  - categorical factor analysis
+  - summary statistics
+  - lavMoments
+  - lavH1
+  - NACOV
+  - tetrachoric correlation
+  - polychoric correlation
+  - delta parameterization
+  - theta parameterization
+  - SRMR
+  - TLI
+  - data sharing
+  - differential item functioning
+  - measurement invariance
+date: today
+format:
+  html:
+    css: "../../TEMPLATES/letter.css"
+    theme: none
+    embed-resources: true
+    toc: true
+    toc-location: right
+    toc-title: "Contents"
+    include-after-body: "../../TEMPLATES/letter_css_scripts.html"
+    html-math-method: mathjax
+bibliography: ../../bibliography.bib
+csl: ../../TEMPLATES/apa.csl
+link-citations: true
+editor: source
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+analysis <- "Summary_Data"
+source(here::here("R", analysis, "000-Libraries.R"))
+source(here::here("R", analysis, "001-Environment-settings.R"))
+source(here::here("R", analysis, "010-Fit-models.R"))
+knitr::read_chunk(here::here("R", analysis, "010-Fit-models.R"))
+
+rd <- function(stub) read.csv(here::here("RESULTS", paste0(analysis, "_", stub, ".csv")))
+pars  <- rd("compare_parameters")
+fits  <- rd("compare_fit")
+agree <- rd("agreement")
+conv  <- rd("delta_to_theta")
+vers  <- setNames(rd("versions")$value, rd("versions")$name)
+same  <- rd("summary_same_across_param")
+manual <- rd("manual_vs_moments")
+sc    <- rd("srmr_check")
+tc    <- rd("tli_check")
+ss    <- readRDS(here::here("RESULTS", paste0(analysis, "_spelling_summary_delta.rds")))
+
+f3 <- function(x) formatC(x, format = "f", digits = 3)
+f4 <- function(x) formatC(x, format = "f", digits = 4)
+fd <- function(x) if (x == 0) "0" else sprintf("%.1e", x)
+fitv <- function(src, param, m) {
+  fits$value[fits$source == src & fits$parameterization == param & fits$measure == m]
+}
+scv <- function(src, param, col) {
+  sc[[col]][sc$source == src & sc$parameterization == param]
+}
+tcv <- function(param, col) tc[[col]][tc$parameterization == param]
+srcs <- c("Mplus", "lavaan raw", "lavaan summary")
+tol  <- 1e-6
+raw_ss_match <- max(unlist(agree[1, c("estimates", "std_errors", "fit")])) < tol
+conv_match   <- max(abs(conv$delta_converted - conv$theta)) < 1e-4
+ss_match     <- all(same$value)
+manual_match <- all(manual$value)
+srmr_match   <- all(abs(sc$srmr_formula - sc$srmr_reported) < 5e-5)
+tli_match    <- all(abs(tc$mplus_unbounded - tc$lavaan) < 5e-4, na.rm = FALSE)
+tli_match    <- isTRUE(tli_match)
+wv_match     <- isTRUE(all.equal(unname(diag(as.matrix(unclass(ss$wls_v)))),
+                                unname(1 / diag(as.matrix(unclass(ss$nacov))))))
+```
+
+::: {.page}
+
+[\*with Claude Opus 5.5]{.small}
+
+::: {style="float: right; width: 2.36in; margin: 0 0 0.75em 1.25em;"}
+![](../../FIGURES/rockwell-triple-self-portrait-modified.jpg){style="height: 3in; width: auto; display: block;" fig-alt="A modified version of Norman Rockwell's Triple Self-Portrait: the painter, seen from behind, looks into a mirror and paints his own portrait on a canvas. The portrait on the canvas wears glasses with the same white glare as the glasses in the mirror."}
+
+[Modified with Google Gemini, without permission, from Norman Rockwell, *Triple Self-Portrait* (1960). © SEPS.]{.footnotesize}
+:::
+
+::: {.abstract}
+lavaan and Mplus fit limited-information least squares factor models for binary and ordinal items in two steps. Step one computes summary statistics from the raw data: thresholds, polychoric correlations, and their sampling covariance matrix. Step two fits the model to those summary statistics, and the raw data are no longer needed. This post shows how to split the steps apart in lavaan (Mplus is limited in this activity). I save the step-one statistics from a lavaan fit with `lavH1()`, refit the model from the saved summary data file, and compare the refit with the raw-data fit and with Mplus. The refit matches the raw-data fit to machine precision under the delta and theta parameterizations. That match is expected, because it is how the estimator works. The two-step process has practical uses, such as sharing a model's inputs when the raw data cannot be shared and reusing step one across a sequence of models (for example, in tests for differential item functioning).
+:::
+
+## Why split the steps
+
+WLSMV, the default estimator for binary and ordinal items in lavaan [@rosseel2012] and in Mplus [@muthen2017], fits a factor model to summaries of the data and not to the records. (WLSMV stands for diagonally weighted least squares with robust standard errors and a mean- and variance-adjusted test statistic.) Bengt Muthén describes the estimator as first computing the tetrachoric or polychoric correlation matrix and then fitting the model to that matrix [@muthen2005]. The first step also produces the thresholds (the cut points on each item's latent scale) and the sampling covariance matrix of the thresholds and correlations (which lavaan calls `NACOV`, or Gamma), and the second step builds the standard errors and the test statistic from them. Mplus does not let a user split the 2 steps. For binary or ordinal items Mplus accepts only a correlation matrix as summary data [@muthen2017], and, as Linda Muthén has explained, correct standard errors and test statistics also need a weight matrix, so Mplus requires the raw data [@muthen2009]. lavaan, in contrast, allows the user to fit the model from the summary statistics alone.
+
+The name for this design is limited information. @muthen1983 used the term for estimators that use only the univariate and bivariate information in the data (for binary items, the proportion correct on each item and the 2 by 2 table for each pair of items), and full information for maximum likelihood estimators that use the whole multiway table of response patterns. For 4 binary items the whole table has 16 cells. WLSMV sees it only through the 4 thresholds and the 6 tetrachoric correlations, so the way responses to 3 or more items go together never enters the estimates or the test of fit. The weight matrix behind the standard errors does use sample information up to fourth-order moments [@muthen1983], which is why the saved file has to carry `nacov`. Muthén motivated limited information by the heavy computation that maximum likelihood needs for categorical responses, and he noted that 2 early comparisons with maximum likelihood showed little loss of information. For continuous indicators under multivariate normality the 2 approaches are equivalent [@muthen1983], since the means and covariances hold all the information in the data about the model, which is why sharing a covariance matrix has long been enough for maximum likelihood with continuous indicators.
+
+:::
+
+::: {.page}
+
+With this background, we know that the main result of this post is settled before any code runs. A refit from the statistics that lavaan computes on every call has to return the same estimates, standard errors, and test statistic, because the second step never sees anything else.
+
+Nevertheless, splitting the steps has at least 2 uses. First, a person who holds the raw data can pass a model's inputs to a collaborator, reviewer, or student who cannot receive the records (for example, under a data use agreement for a health study). Second, an analyst who fits a sequence of models to the same items can compute step one once and reuse it. Tests for differential item functioning (DIF, which asks whether an item measures the same trait in the same way across groups) and for measurement invariance work this way, and DIF analyses of cognitive test items across language or education groups in aging studies may fit dozens of models to the same items. The time saved should grow with the number of items, the number of response categories, and the sample size, since step one is the part of the work that scales with the data (my reasoning; this post does not time it).
+
+The example that follows answers 1 question: does a lavaan refit from saved summary statistics reproduce the raw-data fit and the Mplus fit (estimates, standard errors, and fit statistics) under both the delta and the theta parameterizations? To answer it, I fit a one-factor model to 4 binary items from the raw data, save the statistics lavaan used, refit the model from the saved statistics alone, and compare the 3 sets of results.
+
+:::
+
+::: {.page}
+
+## Data and model
+
+The spelling data [@thissen1993, Table 4.1] are responses from `r ss$sample_nobs` undergraduates to 4 words from a verbally administered spelling test (*infidelity*, *panoramic*, *succumb*, and *girder*), each scored 1 if spelled correctly. No responses are missing.
+
+The model has 1 factor ($f$) and 4 binary indicators. The factor variance is fixed at 1 and all 4 loadings are free (`std.lv = TRUE` in lavaan; `f BY u1* u2 u3 u4; f@1;` in Mplus). Each item has 1 threshold. The sample statistics are 6 tetrachoric correlations and 4 thresholds, and the model has 8 free parameters (4 loadings, 4 thresholds), which leaves 2 degrees of freedom. Every run below has to report df = 2; a run that does not has fit a different model.
+
+## Delta and theta
+
+Both programs treat each binary item as a cut on a continuous latent response ($y^*_j$, the unobserved tendency to spell word $j$ correctly), and the variance of $y^*_j$ has to be fixed to identify the model. The delta parameterization (the default in both programs) fixes the total variance of each $y^*_j$ at 1. The theta parameterization fixes the residual variance of each $y^*_j$ at 1. The two are the same model on different scales, so the fit statistics should not change. With the factor variance at 1, the delta residual variance of $y^*_j$ is $1 - \lambda_j^2$, so a loading or threshold on the theta scale should equal its delta value divided by $\sqrt{1 - \lambda_j^2}$ (my derivation, checked below).
+
+:::
+
+::: {.page}
+
+## The code
+
+The steps run in a loop over the 2 parameterizations: (a) fit the model in Mplus from the raw data; (b) fit it in lavaan from the raw data; (c) save the sample statistics lavaan used; (d) refit the model in lavaan from the saved statistics only. The data are read once and the items renamed `u1` to `u4`.
+
+```{r}
+#| label: settings
+#| eval: false
+#| echo: true
+```
+
+```{r}
+#| label: read-data
+#| eval: false
+#| echo: true
+```
+
+### Mplus
+
+The Mplus input for the delta run is below (the theta run differs only in `PARAMETERIZATION`). `TECH1` lists which parameters are free, which is the first thing to compare when 2 programs disagree on the degrees of freedom.
+
+```{r}
+#| label: show-inp
+#| class-output: "r"
+inp <- readLines(file.path(mplus_dir, "spelling_delta.inp"))
+inp <- sub('FILE = ".*[/\\\\]([^/\\\\]+)";', 'FILE = "\\1";', inp)
+cat(inp[nzchar(trimws(inp))], sep = "\n")
+```
+
+### lavaan from raw data
+
+```{r}
+#| label: lavaan-raw
+#| eval: false
+#| echo: true
+```
+
+:::
+
+::: {.page}
+
+### Standard errors and the lavaan version
+
+The WLSMV standard errors come from a sandwich estimator: a "bread" built from the information matrix of the estimator (the curvature of the fit function at the estimates), wrapped around a "meat" built from the sampling covariance matrix of the sample statistics. Through version 0.7-2, lavaan built the bread from the expected information. From version 0.7-3, for categorical data, it uses the observed information by default ([release notes](https://lavaan.ugent.be/history/dot7.html)). The point estimates and the test statistics do not change, and `information_bread = "expected"` restores the standard errors of earlier versions.
+
+Without this setting, the current version of lavaan gives standard errors that differ from those of older lavaan versions and of Mplus, so a comparison across programs or versions would show differences that come from the setting and not from the data or the model. Both kinds of standard error estimate the sampling variance of the same estimator and should agree in large samples when the model holds (Claude's reasoning, not a statement from the lavaan authors), so neither is an error. I use `information_bread = "expected"` in every lavaan fit here so that lavaan and Mplus can be compared directly. The summary-data refit needs the option too, because it computes its own standard errors from the saved statistics.
+
+:::
+
+::: {.page}
+
+### Saving the summary statistics
+
+For WLSMV, lavaan needs 5 things: the tetrachoric correlations; the thresholds, with an attribute (`th.idx`) that says which item each threshold belongs to; N; the weight matrix used for estimation (`wls_v`, of which DWLS uses only the diagonal); and N times the sampling covariance matrix of the sample statistics (`nacov`, which lavaan also calls Gamma). The lavaan documentation describes `nacov` in those terms and gives the order of its elements for categorical data (thresholds first, then the correlations). The last 2 pieces make the robust standard errors and the scaled-and-shifted test statistic [@asparouhov2010] possible; without them a refit reproduces the point estimates and nothing else. (In this run the diagonal of `wls_v` `r if (wv_match) "held" else "did not hold"` the reciprocals of the diagonal of `nacov`. `r if (wv_match) "So for DWLS the fourth piece adds no information beyond the fifth." else ""`)
+
+Since version 0.7-3 ([release notes](https://lavaan.ugent.be/history/dot7.html)), lavaan collects all 5 in 1 call. `lavH1()` computes the summary statistics that a fit uses (the moments of the unrestricted, or saturated, model, which fits the data perfectly), and `output = "lavMoments"` returns them as a list whose components are named after the `lavaan()` arguments they feed. For ordered data the weight matrix and `nacov` are included by default, and the documentation states that the object reproduces a WLSMV fit exactly when passed back as `data =`.
+
+```{r}
+#| label: save-summary
+#| eval: false
+#| echo: true
+```
+
+The saved object for the spelling data holds `r length(ss$sample_th) + sum(lower.tri(ss$sample_cov))` sample statistics, and its `nacov` matrix is `r nrow(ss$nacov)` by `r ncol(ss$nacov)`, 1 row and column for each statistic. The correlations and thresholds are printed below.
+
+```{r}
+#| label: show-ss
+#| class-output: "r"
+print(round(unclass(ss$sample_cov), 3))
+print(round(c(ss$sample_th), 3))
+```
+
+:::
+
+::: {.page}
+
+### lavaan from summary data
+
+```{r}
+#| label: lavaan-summary
+#| eval: false
+#| echo: true
+```
+
+The refit needs neither `ordered` nor the separate summary-statistic arguments; lavaan reads everything from the `lavMoments` object and treats the items as categorical because thresholds are present. The parameterization is still set in the refit, since the saved statistics do not depend on it.
+
+### Without lavMoments
+
+In earlier versions of lavaan the same pieces have to be pulled out of the fitted object and passed 1 by 1 (as `sample.cov`, `sample.mean`, `sample.th`, `sample.nobs`, `WLS.V`, and `NACOV`). The function below does that. In this run its output `r if (manual_match) "matched" else "did not match"` the `lavMoments` object component by component (`r sum(manual$value)` of `r nrow(manual)` comparisons).
+
+```{r}
+#| label: save-summary-manual
+#| eval: false
+#| echo: true
+```
+
+### The loop
+
+```{r}
+#| label: loop
+#| eval: false
+#| echo: true
+```
+
+The statistics are written to `RESULTS/` and read back before the refit, so the summary-data run sees only what a recipient of the file would see.
+
+:::
+
+::: {.page}
+
+## Results
+
+Every run reported `r paste(unique(fits$value[fits$measure == "npar"]), collapse = " and ")` free parameters and `r paste(unique(fits$value[fits$measure == "df"]), collapse = " and ")` degrees of freedom. The saved summary statistics `r if (ss_match) "were identical" else "were not identical"` under delta and theta (`r sum(same$value)` of `r nrow(same)` components matched). They should be identical, since the tetrachoric correlations, the thresholds, and their sampling covariance matrix are computed before any model is fit.
+
+::: {.small}
+
+```{r}
+#| label: tbl-pars
+#| tbl-cap: "Estimates (standard errors). Raw and Summary are lavaan fits from raw data and from saved summary statistics."
+cell <- function(e, se) paste0(f3(e), " (", f3(se), ")")
+wide <- unique(pars[, c("type", "item")])
+for (pp in params) for (src in srcs) {
+  x <- pars[pars$parameterization == pp & pars$source == src, ]
+  x <- x[match(paste(wide$type, wide$item), paste(x$type, x$item)), ]
+  wide[[paste(pp, src)]] <- cell(x$est, x$se)
+}
+grp <- table(factor(wide$type, levels = unique(wide$type)))
+wide$type <- NULL
+names(wide) <- c("Item", rep(c("Mplus", "Raw", "Summary"), 2))
+kbl(wide, align = c("l", rep("r", 6)), row.names = FALSE) |>
+  kable_styling(full_width = FALSE, font_size = 8) |>
+  column_spec(1:7, extra_css = "white-space: nowrap;") |>
+  pack_rows(index = grp) |>
+  add_header_above(c(" " = 1, "Mplus" = 1, "lavaan" = 2, "Mplus" = 1, "lavaan" = 2)) |>
+  add_header_above(c(" " = 1, "Delta" = 3, "Theta" = 3))
+```
+
+:::
+
+:::
+
+::: {.page}
+
+::: {.small}
+
+```{r}
+#| label: tbl-fit
+#| tbl-cap: "Fit statistics. lavaan values are the scaled versions (chisq.scaled, cfi.scaled, tli.scaled, rmsea.scaled)."
+fw <- unique(fits[, c("measure", "label")])
+for (pp in params) for (src in srcs) {
+  x <- fits[fits$parameterization == pp & fits$source == src, ]
+  v <- x$value[match(fw$measure, x$measure)]
+  fw[[paste(pp, src)]] <- ifelse(fw$measure %in% c("npar", "df"),
+                              formatC(v, format = "d"), f3(v))
+}
+fw$measure <- NULL
+names(fw) <- c("", rep(c("Mplus", "Raw", "Summary"), 2))
+kbl(fw, align = c("l", rep("r", 6)), row.names = FALSE) |>
+  kable_styling(full_width = FALSE, font_size = 8) |>
+  column_spec(1:7, extra_css = "white-space: nowrap;") |>
+  add_header_above(c(" " = 1, "Mplus" = 1, "lavaan" = 2, "Mplus" = 1, "lavaan" = 2)) |>
+  add_header_above(c(" " = 1, "Delta" = 3, "Theta" = 3))
+```
+
+:::
+
+Within each parameterization the raw-data and summary-data lavaan runs (@tbl-pars, @tbl-fit) `r if (raw_ss_match) "agree to machine precision" else "do not agree exactly"`: the largest absolute difference was `r fd(agree$estimates[1])` for an estimate, `r fd(agree$std_errors[1])` for a standard error, and `r fd(agree$fit[1])` for a fit statistic. `r if (raw_ss_match) "The summary-data refit reproduces the raw-data fit, standard errors and test statistic included, under both delta and theta. The theta refit is worth noting, since I found no statement from the lavaan authors that the summary-data route works under theta." else "Differences this large need explaining before the summary-data route can be recommended."`
+
+:::
+
+::: {.page}
+
+## Mplus and lavaan
+
+Mplus and lavaan agree on the estimates and standard errors to the third decimal. The largest absolute difference between Mplus and the lavaan raw-data run was `r fd(agree$estimates[2])` for an estimate and `r fd(agree$std_errors[2])` for a standard error. The chi-square was `r f3(fitv("Mplus", "delta", "chisq"))` in Mplus and `r f3(fitv("lavaan raw", "delta", "chisq"))` in lavaan (delta; theta gives `r f3(fitv("Mplus", "theta", "chisq"))` and `r f3(fitv("lavaan raw", "theta", "chisq"))`). Differences of this size likely come from the programs' convergence criteria and from their own routines for the tetrachoric correlations and their sampling covariance matrix; that explanation is my guess, and I have not traced the differences to a source.
+
+The TLI (Tucker-Lewis index, which compares the model's chi-square per degree of freedom with that of a baseline model in which the items are unrelated) was `r f3(fitv("lavaan raw", "delta", "tli"))` in lavaan and `r f3(fitv("Mplus", "delta", "tli"))` in Mplus, and the difference comes from a bound, not from the data. The TLI exceeds 1 whenever the chi-square is smaller than its degrees of freedom, as it is here. lavaan reports the unbounded value. Tihomir Asparouhov states that the TLI is bounded by 0 and 1 in current versions of Mplus [@asparouhov2020]. `r if (tli_match) paste0("Computing the TLI by hand from the Mplus model chi-square and the Mplus baseline chi-square (", f3(tcv("delta", "mplus_baseline_chisq")), " on ", tcv("delta", "mplus_baseline_df"), " df) gives ", f3(tcv("delta", "mplus_unbounded")), ", which matches lavaan.") else paste0("Computing the TLI by hand from the Mplus model and baseline chi-squares gives ", f3(tcv("delta", "mplus_unbounded")), ", which does not match lavaan; the baseline models may differ.")`
+
+The SRMR (standardized root mean square residual, the square root of the average squared difference between observed and model-implied correlations) was `r f4(fitv("lavaan raw", "delta", "srmr"))` in lavaan and `r f4(fitv("Mplus", "delta", "srmr"))` in Mplus. The 2 programs square the same residuals and divide by different counts. For categorical data, lavaan's default SRMR (`srmr_bentler_nomean`, according to a comment in the [lavaan source](https://github.com/yrosseel/lavaan/blob/master/R/lav_fit_measures.R)) averages the squared residuals of the correlation matrix [@rosseel2018], diagonal included: `r scv("lavaan raw", "delta", "n_elements")` elements for 4 items, of which the 4 diagonal residuals are 0. Mplus (from version 8.1) adds a residual for the probability of each category of each item and drops the diagonal [@asparouhov2018, eq. 18], for `r scv("Mplus", "delta", "n_elements")` elements. The 8 probability residuals are 0 here, because each binary item has 1 free threshold, which reproduces the item's observed proportion. The sum of squared correlation residuals under delta was `r sprintf("%.3e", scv("lavaan raw", "delta", "ss_resid"))` from the lavaan estimates and `r sprintf("%.3e", scv("Mplus", "delta", "ss_resid"))` from the Mplus estimates. Dividing by `r scv("lavaan raw", "delta", "n_elements")` and by `r scv("Mplus", "delta", "n_elements")` and taking square roots gives `r f4(scv("lavaan raw", "delta", "srmr_formula"))` and `r f4(scv("Mplus", "delta", "srmr_formula"))`, which `r if (srmr_match) "reproduce the values each program reports (theta gives the same result)" else "do not reproduce every reported value; see RESULTS/Summary_Data_srmr_check.csv"`. The element counts are my reading of the 2 sources; the arithmetic is the check. So the 2 SRMRs differ by a factor of $\sqrt{10/14} \approx 0.85$, which reflects the counting rule and not the fit.
+
+## Delta to theta
+
+`r if (conv_match) "The conversion holds." else "The conversion does not hold exactly."` Dividing each delta estimate by $\sqrt{1 - \lambda_j^2}$ gives the theta estimate (@tbl-conv; largest absolute difference `r fd(max(abs(conv$delta_converted - conv$theta)))`). The theta loadings are larger than the delta loadings because the theta scale sets the residual variance of $y^*_j$ to 1, not the total variance.
+
+```{r}
+#| label: tbl-conv
+#| tbl-cap: "lavaan raw-data estimates: delta, delta converted to the theta scale, and theta."
+cv <- conv
+grp <- table(factor(cv$type, levels = unique(cv$type)))
+cv$type <- NULL
+cv[2:4] <- lapply(cv[2:4], f3)
+names(cv) <- c("Item", "Delta", "Delta ÷ √(1 − λ²)", "Theta")
+kbl(cv, align = c("l", "r", "r", "r"), row.names = FALSE) |>
+  kable_styling(full_width = FALSE, font_size = 9) |>
+  pack_rows(index = grp)
+```
+
+:::
+
+::: {.page}
+
+## What the summary statistics carry
+
+`r if (raw_ss_match) "For this model the saved statistics substitute for the raw data: a recipient can reproduce the WLSMV estimates, standard errors, and scaled test statistic under either parameterization. That is also the boundary of the method." else "In this run the saved statistics did not reproduce the raw-data fit exactly, and the reason needs finding before the method is recommended. Even when the refit matches, the method has a boundary."` The statistics belong to 1 set of items in 1 sample, with no covariates and no missing data, so they serve models in that class and no others. A model that adds a covariate changes the sample statistics themselves (lavaan then works with thresholds and correlations conditional on the covariate); a multiple-group model needs a separate set of statistics for each group; and missing data handled pairwise change both N and `nacov`. Or, a recipient may want factor scores, a different subset of items, or a full-information maximum likelihood fit, none of which the saved statistics support. The person who holds the raw data has to anticipate every model a recipient may want, which argues for sharing richer objects (synthetic data among them) when the purpose is broader than reproducing a published table.
+
+The same boundary applies to reuse across a sequence of models. A sequence of invariance models across a fixed set of groups (equal loadings, then equal thresholds) uses the same per-group statistics at every step, but a MIMIC model for DIF (a model that regresses items on a group indicator) adds a covariate and so changes step one.
+
+## Software
+
+lavaan `r vers[["lavaan"]]`, MplusAutomation `r vers[["MplusAutomation"]]`, `r sub("VERSION ", "", vers[["Mplus"]])`, and `r vers[["R"]]`. The R scripts, Mplus output, and saved summary statistics are in the project folder for this post.
+
+:::
+
+::: {.page}
+
+## Postscript: share the frequency table
+
+For a few binary items there is a simpler way to share data. With 4 binary items each person has 1 of $2^4 = 16$ response patterns, and with no ID variable a table of pattern counts holds everything the raw file holds: repeating each pattern by its count rebuilds the file row for row (the order of the rows aside). Thissen and colleagues published the spelling data in this form, as counts of the 16 patterns for men and for women [@thissen1993, Table 4.1], reproduced without permission in @fig-thissen.
+
+```{r}
+#| label: fig-thissen
+#| fig-cap: "Response-pattern counts for the 4 spelling items, by sex. From Thissen, Steinberg, and Wainer (1993, Table 4.1), reproduced without permission."
+#| fig-alt: "Table of the 16 response patterns for the 4 spelling items with the number of men and women giving each pattern."
+#| out-width: "70%"
+f_thissen <- here::here("FIGURES", "thissen-1993-table-4-1.png")
+if (file.exists(f_thissen)) knitr::include_graphics(f_thissen)
+```
+
+In the terms of @muthen1983, the frequency table is the full information and the saved statistics are the limited information. So the frequency table serves any model of these items, which the summary statistics do not: a maximum likelihood item response theory model, factor scores, a model with sex as a covariate or as a grouping variable, or a model for a subset of the items. In R, 1 line expands the table back to 1 row per person; in Mplus, the `FREQWEIGHT` option of the VARIABLE command reads the counts directly.
+
+```{r}
+#| label: expand-table
+#| eval: false
+#| echo: true
+# tab: 1 row per response pattern, with item columns u1-u4 and a count n
+sp <- tab[rep(seq_len(nrow(tab)), tab$n), c("u1", "u2", "u3", "u4")]
+```
+
+The table carries no identifiers. Where the items or the groups are sensitive, cells with counts of 1 or 2 deserve a check before release, since a rare pattern in a small group can point to a person. Table 4.1 has several such cells, which pose no risk for spelling items. The method suits short scales only. The number of possible patterns grows as $2^k$ for $k$ binary items (and faster for ordinal items), so for 20 binary items there are more than a million possible patterns, most observed once or not at all, and the table approaches the raw file itself.
+
+:::
+
+::: {.page}
+## References
+
+::: {#refs}
+:::
+:::

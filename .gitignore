@@ -1,0 +1,27 @@
+# OS and editor
+.DS_Store
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+
+# Quarto scratch
+.quarto/
+RENDER/
+
+# Not for publication
+FIGURES/
+REFERENCES/Muthen1983.pdf
+REFERENCES/LLM_OUT/
+project.yml.bak
+
+# Participant data never belongs in the project
+*.dta
+*.sav
+*.por
+*.sas7bdat
+*.xpt
+*.dat
+*.rdata
+*.RData
+*.rda

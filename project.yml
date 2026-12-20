@@ -1,0 +1,11 @@
+name: "Lavaan_Summary_Data"
+aliases: ["Lavaan summary data", "lavMoments blog post", "Summary_Data", "delta theta summary data"]
+summary: "Blog post: does a lavaan WLSMV categorical factor analysis refit from saved summary statistics (lavMoments) reproduce the raw-data and Mplus results, under delta and theta? Spelling data."
+parent:
+session_logs:
+  - RULES_AND_LOGS/SESSION_LOGS.md
+links:
+  claude:
+  chatgpt:
+  github:
+  vscode: .

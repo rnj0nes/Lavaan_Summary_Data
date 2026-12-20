@@ -1,0 +1,360 @@
+Mplus VERSION 9 (Mac)
+MUTHEN & MUTHEN
+12/20/2026   9:40 AM
+
+INPUT INSTRUCTIONS
+
+  TITLE:
+  Spelling, one factor, WLSMV, THETA
+    ! u1=infidelity u2=panoramic u3=succumb u4=girder
+  DATA:
+  FILE = "<MPLUS>/
+  Summary_Data_spelling/spelling_theta.dat";
+  VARIABLE:
+  NAMES = u1 u2 u3 u4;
+   MISSING=.;
+   CATEGORICAL = u1-u4;
+  ANALYSIS:
+  ESTIMATOR = WLSMV;
+    PARAMETERIZATION = THETA;
+  MODEL:
+  f BY u1* u2 u3 u4;
+    f@1;
+  OUTPUT:
+  SAMPSTAT TECH1;
+  SAVEDATA:
+  H5RESULTS = spelling_theta.h5;
+
+
+
+INPUT READING TERMINATED NORMALLY
+
+
+
+
+Spelling, one factor, WLSMV, THETA
+
+SUMMARY OF ANALYSIS
+
+Number of groups                                                 1
+Number of observations                                         659
+
+Number of dependent variables                                    4
+Number of independent variables                                  0
+Number of continuous latent variables                            1
+
+Observed dependent variables
+
+  Binary and ordered categorical (ordinal)
+   U1          U2          U3          U4
+
+Continuous latent variables
+   F
+
+
+Estimator                                                    WLSMV
+Maximum number of iterations                                  1000
+Convergence criterion                                    0.500D-04
+Maximum number of steepest descent iterations                   20
+Maximum number of iterations for H1                           2000
+Convergence criterion for H1                             0.100D-03
+Parameterization                                             THETA
+Link                                                        PROBIT
+
+Input data file(s)
+  <MPLUS>/Summary_Data_spelling/spelling
+
+Input data format  FREE
+
+
+SUMMARY OF DATA
+
+     Number of missing data patterns             1
+
+
+COVARIANCE COVERAGE OF DATA
+
+Minimum covariance coverage value   0.100
+
+
+     PROPORTION OF DATA PRESENT
+
+
+           Covariance Coverage
+              U1            U2            U3            U4
+              ________      ________      ________      ________
+ U1             1.000
+ U2             1.000         1.000
+ U3             1.000         1.000         1.000
+ U4             1.000         1.000         1.000         1.000
+
+
+UNIVARIATE PROPORTIONS AND COUNTS FOR CATEGORICAL VARIABLES
+
+    U1
+      Category 1    0.211          139.000
+      Category 2    0.789          520.000
+    U2
+      Category 1    0.376          248.000
+      Category 2    0.624          411.000
+    U3
+      Category 1    0.697          459.000
+      Category 2    0.303          200.000
+    U4
+      Category 1    0.469          309.000
+      Category 2    0.531          350.000
+
+
+SAMPLE STATISTICS
+
+
+     ESTIMATED SAMPLE STATISTICS
+
+
+           MEANS/INTERCEPTS/THRESHOLDS
+              U1$1          U2$1          U3$1          U4$1
+              ________      ________      ________      ________
+               -0.803        -0.315         0.514        -0.078
+
+
+           CORRELATION MATRIX (WITH VARIANCES ON THE DIAGONAL)
+              U1            U2            U3            U4
+              ________      ________      ________      ________
+ U1
+ U2             0.313
+ U3             0.273         0.376
+ U4             0.310         0.379         0.376
+
+
+THE MODEL ESTIMATION TERMINATED NORMALLY
+
+
+
+MODEL FIT INFORMATION
+
+Number of Free Parameters                        8
+
+Chi-Square Test of Model Fit
+
+          Value                              0.197*
+          Degrees of Freedom                     2
+          P-Value                           0.9062
+
+*   The chi-square value for MLM, MLMV, MLR, ULSMV, WLSM and WLSMV cannot be used
+    for chi-square difference testing in the regular way.  MLM, MLR and WLSM
+    chi-square difference testing is described on the Mplus website.  MLMV, WLSMV,
+    and ULSMV difference testing is done using the DIFFTEST option.
+
+RMSEA (Root Mean Square Error Of Approximation)
+
+          Estimate                           0.000
+          90 Percent C.I.                    0.000  0.032
+          Probability RMSEA <= .05           0.980
+
+CFI/TLI
+
+          CFI                                1.000
+          TLI                                1.000
+
+Chi-Square Test of Model Fit for the Baseline Model
+
+          Value                            178.027
+          Degrees of Freedom                     6
+          P-Value                           0.0000
+
+SRMR (Standardized Root Mean Square Residual)
+
+          Value                              0.006
+
+Optimum Function Value for Weighted Least-Squares Estimator
+
+          Value                     0.96894626D-04
+
+
+
+MODEL RESULTS
+
+                                                    Two-Tailed
+                    Estimate       S.E.  Est./S.E.    P-Value
+
+ F        BY
+    U1                 0.560      0.114      4.915      0.000
+    U2                 0.796      0.140      5.693      0.000
+    U3                 0.743      0.139      5.329      0.000
+    U4                 0.793      0.139      5.692      0.000
+
+ Thresholds
+    U1$1              -0.921      0.076    -12.159      0.000
+    U2$1              -0.403      0.068     -5.903      0.000
+    U3$1               0.641      0.076      8.430      0.000
+    U4$1              -0.100      0.063     -1.591      0.112
+
+ Variances
+    F                  1.000      0.000    999.000    999.000
+
+
+QUALITY OF NUMERICAL RESULTS
+
+     Condition Number for the Information Matrix              0.114E+00
+       (ratio of smallest to largest eigenvalue)
+
+
+IRT PARAMETERIZATION
+
+                                                    Two-Tailed
+                    Estimate       S.E.  Est./S.E.    P-Value
+
+ Item Discriminations
+
+ F        BY
+    U1                 0.560      0.114      4.915      0.000
+    U2                 0.796      0.140      5.693      0.000
+    U3                 0.743      0.139      5.329      0.000
+    U4                 0.793      0.139      5.692      0.000
+
+ Item Difficulties
+    U1$1              -1.643      0.283     -5.814      0.000
+    U2$1              -0.506      0.098     -5.147      0.000
+    U3$1               0.863      0.137      6.312      0.000
+    U4$1              -0.126      0.080     -1.568      0.117
+
+ Variances
+    F                  1.000      0.000      0.000      1.000
+
+
+TECHNICAL 1 OUTPUT
+
+
+     PARAMETER SPECIFICATION
+
+
+           TAU
+              U1$1          U2$1          U3$1          U4$1
+              ________      ________      ________      ________
+                  1             2             3             4
+
+
+           NU
+              U1            U2            U3            U4
+              ________      ________      ________      ________
+                  0             0             0             0
+
+
+           LAMBDA
+              F
+              ________
+ U1                 5
+ U2                 6
+ U3                 7
+ U4                 8
+
+
+           THETA
+              U1            U2            U3            U4
+              ________      ________      ________      ________
+ U1                 0
+ U2                 0             0
+ U3                 0             0             0
+ U4                 0             0             0             0
+
+
+           ALPHA
+              F
+              ________
+                  0
+
+
+           BETA
+              F
+              ________
+ F                  0
+
+
+           PSI
+              F
+              ________
+ F                  0
+
+
+     STARTING VALUES
+
+
+           TAU
+              U1$1          U2$1          U3$1          U4$1
+              ________      ________      ________      ________
+               -0.803        -0.315         0.514        -0.078
+
+
+           NU
+              U1            U2            U3            U4
+              ________      ________      ________      ________
+                0.000         0.000         0.000         0.000
+
+
+           LAMBDA
+              F
+              ________
+ U1             0.489
+ U2             0.627
+ U3             0.590
+ U4             0.623
+
+
+           THETA
+              U1            U2            U3            U4
+              ________      ________      ________      ________
+ U1             1.000
+ U2             0.000         1.000
+ U3             0.000         0.000         1.000
+ U4             0.000         0.000         0.000         1.000
+
+
+           ALPHA
+              F
+              ________
+                0.000
+
+
+           BETA
+              F
+              ________
+ F              0.000
+
+
+           PSI
+              F
+              ________
+ F              1.000
+
+
+SAVEDATA INFORMATION
+
+
+  Results in H5 Format
+
+  Save file
+    spelling_theta.h5
+
+  List of results saved
+
+    Summary of Analysis
+    Model Fit Information
+    Model Results
+    IRT Parameterization
+
+     Beginning Time:  09:40:42
+        Ending Time:  09:40:42
+       Elapsed Time:  00:00:00
+
+
+
+MUTHEN & MUTHEN
+3463 Stoner Ave.
+Los Angeles, CA  90066
+
+Tel: (310) 391-9971
+Fax: (310) 391-8971
+Web: www.StatModel.com
+Support: Support@StatModel.com
+
+Copyright (c) 1998-2025 Muthen & Muthen

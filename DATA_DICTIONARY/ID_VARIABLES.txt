@@ -1,0 +1,3 @@
+# Participant ID variables, one name per line. save_result() refuses any table
+# holding one of these, and the data dictionary reports how each identifies
+# rows. Lines starting with # are comments.
