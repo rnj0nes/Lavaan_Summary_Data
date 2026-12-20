@@ -1,189 +1,47 @@
-# Project README
+# Reproducibility duplicaducibility
 
-This project was scaffolded from AgentKit. It supports four kinds of work:
-literature and research support, brainstorming grounded in your references,
-slide decks (QMD to reveal.js), and manuscripts (QMD to DOCX). The data
-analysis path (QMD to R to DOCX) uses the same structure and is ready when you
-are.
+Refitting a lavaan WLSMV model from its own summary statistics.
 
-Read `CLAUDE.md` and `AGENTS.md` before starting. They tell any agent how to
-behave in this project. `.github/copilot-instructions.md` holds your writing
-style and is always in force.
+This repository holds the code and text for a blog post. The rendered post is `REPORTS/Summary_Data_blog_2026-12-20.html`, a self-contained HTML file (download it to view it, since GitHub shows HTML as source).
 
-Participant data never sits in this project. Each data location has a key.
-`RULES_AND_LOGS/DATA_KEYS.md` says what each key holds, without paths, and
-agents may read it. The paths live in `~/.agentkit/data_paths/<Project>.txt` on
-each machine, and every instruction file opens with a prime directive that
-forbids agents to read that file or the data.
+## What the post is about
 
-## What is where
+lavaan [(Rosseel, 2012)](https://doi.org/10.18637/jss.v048.i02) and Mplus fit limited-information least squares factor models for binary and ordinal items (WLSMV, the default estimator for categorical items in both programs) in 2 steps. Step one computes summary statistics from the raw data: the thresholds, the tetrachoric or polychoric correlations, and their sampling covariance matrix (which lavaan calls `NACOV`). Step two fits the model to those summary statistics, and the raw data are no longer needed. Mplus does not let a user split the 2 steps for categorical outcomes, because it accepts only a correlation matrix as summary data and needs the raw data to build the weight matrix behind the standard errors and the test statistic. lavaan does, and since version 0.7-3 1 call, `lavH1(fit, output = "lavMoments")`, returns everything step two needs in an object that can be passed back to `cfa()` as `data =`.
 
-- `AGENTS.md`: the coding and analysis contract.
-- `.github/copilot-instructions.md`: your academic writing style.
-- `.github/copilot-instructions-proposals.md`: the grant adjunct. Copilot does
-  not load it on its own, so for a grant project either append it to
-  `copilot-instructions.md` or name it in chat when drafting proposal text.
-  Ignore it otherwise.
-- `CLAUDE.md`: a short pointer so Cowork and other agents load the two files
-  above, which they do not read automatically the way VS Code Copilot does.
-- `R/<Analysis>/`: one folder per analysis, holding its driver, its control
-  file, its child `.qmd` files, and its own copies of the R starters
-  (`000-Libraries.R` and `001-Environment-settings.R`, which load first,
-  `002-Word-safe-docx.R`, which the manuscript driver sources at the end, and
-  the data helpers `003-Data-paths.R`, `004-Save-result.R`, and
-  `005-Data-dictionary.R`, which `001-Environment-settings.R` sources). Add
-  a second analysis as a sibling folder. `Stata/<Analysis>/` mirrors this.
-- `TEMPLATES/`: this project's pandoc reference docs, one per output type.
-  They are working files, so restyle them in Word to suit the journal or
-  sponsor. If you rebuild one starting from a real manuscript, it will carry
-  that manuscript's text and citations invisibly inside the file, so run
-  `scrub_reference_docs.py` from `_AgentKit` over it before sharing the project.
-- `RENDER/`: driver output, flat and shared by every analysis. Nothing else
-  writes here and a rerun replaces what is there.
-- `REPORTS/`: finished output, also flat and shared. The driver copies each
-  build out of `RENDER/` with the analysis name and the render date, so
-  `Project1_manuscript_2026-02-26.docx` sits beside last week's version and
-  beside `Project2_slides_2026-02-26.html`. When old versions pile up, run
-  `Rscript REPORTS/archive_reports.R`. It keeps the newest copy of each report
-  and moves the rest to `REPORTS/Archive/`. `REPORTS/archive_reports_README.md`
-  explains how it decides which copies are old.
-- `REFERENCES/`: your source material, and nothing else. Extracted text lands
-  in `REFERENCES/LLM_OUT/` after you run `pdf2llm`.
-- `RULES_AND_LOGS/`: `R_Rules.md` covers R and Quarto conventions and
-  `Mplus_Rules.md` covers Mplus, so read whichever the task calls for before
-  writing code. `DATA_MANIFEST.md` lists every kept dataset in the `DERIVED`
-  location. `SESSION_LOGS.md` is the main session log and starts with no
-  entries. `DECISIONS.md` appears here the first time you say "log this
-  session".
-- `MD/`, `FIGURES/`, `EXCALIDRAW/`: generated tables, figures, and diagrams,
-  flat and shared across analyses.
-- Data: not in this folder. The paths file names five locations outside the
-  project, and can add more source keys. `SOURCE` holds data as you received
-  it, and no code writes there. A key such as `SOURCE_HRS` is a further
-  source with the same rule, and may name one file rather than a folder.
-  `DERIVED` holds datasets the project builds and keeps. `WORK` holds interim
-  files. `SHARE_DATA` holds data you have approved for sharing, placed there by
-  hand. `MPLUS` holds Mplus runs. Code reaches them with `data_path()` in R and
-  globals such as `$SOURCE` in Stata.
-- `RESULTS/`: aggregate results that reports draw on. Your agent may read it.
-  Code writes here only through `save_result()`, which refuses model objects
-  and tables holding a participant ID variable.
-- `DATA_DICTIONARY/`: a description of each data file, built from the data
-  without copying any values. List your participant ID variables in
-  `ID_VARIABLES.txt` and write design notes in `STUDY_NOTES.md`. The other files
-  are rebuilt when the data changes, so do not edit them.
-- `ADMIN/`: the project's administrative record. Data use agreements, IRB and
-  regulatory correspondence, sponsor and collaborator email, signed forms. Your
-  agent will read a file here if you point it at one, but it will not use this
-  folder as source material and will not quote it into a document unless you
-  ask for that directly. These files carry other people's names and
-  confidentiality terms.
-- `bibliography.bib`: citations. Ask your agent to build it from `REFERENCES/`.
-- `project.yml`: names the project, lists other names it goes by and its
-  session logs, and holds links to its Claude and ChatGPT projects. A project
-  index reads it. Paths in it are relative to the project root, and it never
-  holds dates, status, or data locations.
-- `.here`: the root marker `here::here()` needs. Do not delete it. Without it
-  every path in every driver silently resolves to the wrong folder.
+The example is a one-factor model (factor variance fixed at 1, all loadings free, 2 degrees of freedom) for 4 binary spelling items (*infidelity*, *panoramic*, *succumb*, and *girder*) answered by 659 undergraduates, from Thissen, Steinberg, and Wainer (1993, Table 4.1). The model is fit 3 ways (in Mplus; in lavaan from the raw data; in lavaan from the saved summary statistics alone) under both the delta and the theta parameterizations, and the estimates, standard errors, and fit statistics are compared.
 
-These files are copies, not links. They were taken from `_AgentKit` when the
-project was created and they do not update on their own. If a shared master
-changes and you want the change here, copy it in by hand.
+The lavaan refit from summary statistics reproduced the raw-data fit exactly under both parameterizations (the largest absolute difference in estimates, standard errors, and fit statistics was 0). That result is expected, because step two never sees anything but the summary statistics, so the method and not the result is the subject of the post. Mplus and lavaan agreed to within 1.0e-4 on the estimates and 1.2e-4 on the standard errors, once every lavaan fit was given `information_bread = "expected"` (lavaan 0.7-3 changed the default for categorical data to the observed information, which moves its standard errors away from those of Mplus and of earlier lavaan versions). The TLI and SRMR differ between the programs by definition: current Mplus bounds the TLI at 1, and the 2 programs divide the same sum of squared correlation residuals by different counts (10 in lavaan, 14 in Mplus 8.1 and later). The post works through both differences with the numbers.
 
-## First steps
+Splitting the steps has at least 2 uses. A person who holds the raw data can pass a model's inputs to a collaborator who cannot receive the records, and an analyst who fits a sequence of models to the same items (as in tests for differential item functioning or measurement invariance) can compute step one once and reuse it. The post makes no privacy claim for the saved statistics, since disclosure from them was not tested. A postscript notes that for a few binary items a table of response-pattern counts holds everything the raw file holds, which is how Thissen and colleagues published the spelling data.
 
-1. Rename `R/Analysis1/` to your analysis name, then set the `analysis` line at
-   the top of each `Driver.R` and each `Control.qmd` in that folder to match.
-2. Fill in `~/.agentkit/data_paths/<Project>.txt` with this machine's data
-   locations, add a row to `RULES_AND_LOGS/DATA_KEYS.md` for any key beyond the
-   five it starts with, put the data you received in a source location, and list the
-   participant ID variables in `DATA_DICTIONARY/ID_VARIABLES.txt`. Put your source PDFs in
-   `REFERENCES/`, give them short names such as
-   `Jones-2003.pdf`, then run `pdf2llm` on them so the extracted text lands in
-   `REFERENCES/LLM_OUT/`. The tool is at https://github.com/rnj0nes/pdf2llm,
-   and the kit workflow doc has the usage.
-3. Ask your agent to build `bibliography.bib` from `REFERENCES/`, in APA or AMA
-   style, citing specific page numbers when needed.
-4. Fill in `project.yml`: paste the links to this project's Claude and ChatGPT
-   projects, and add any other names you use for it.
+## Running it
 
-## Literature, research, and brainstorming
-
-Your agent grounds its answers in the extracted text under
-`REFERENCES/LLM_OUT/`, not in prior knowledge about a document. For any factual
-claim about a source, it cites the page number. If the extracted text does not
-support a claim, it says so rather than guessing. This is set out in the
-REFERENCES GROUNDING section of `AGENTS.md`.
-
-For brainstorming, point the agent at the relevant references first, then ask.
-Grounded ideas beat ungrounded ones, and the citations let you check them.
-
-## Slides (QMD to reveal.js)
-
-The deck is `R/<Analysis>/slides_Control.qmd`. It carries the reveal.js YAML and
-the CSS you use, and it pulls in content slides with `{{< include >}}`. Write
-each topic as its own file in the same folder, such as `031-my-topic.qmd`, using
-`##` to start each slide. Include the files in the control file in the order you
-want them shown.
-
-Render with:
+The driver is `R/Summary_Data/blog_Driver.R`. It renders `R/Summary_Data/blog_Control.qmd`, whose setup chunk sources `R/Summary_Data/010-Fit-models.R` to read the data, run Mplus and lavaan, and write the comparison tables to `RESULTS/`. It needs Quarto, Mplus on the PATH, and the R packages here, quarto, lavaan (0.7-3 or later), MplusAutomation, knitr, kableExtra, and mplush5 (GitHub `dougtommet/mplush5`). The post was rendered with R 4.6.1, lavaan 0.7.4, MplusAutomation 1.3, and Mplus 9.
 
 ```r
-source(here::here("R", "<Analysis>", "slides_Driver.R"))
+source(here::here("R", "Summary_Data", "blog_Driver.R"))
 ```
 
-Output is a single self-contained HTML file, built in `RENDER/` and copied to
-`REPORTS/` with the date appended. Images are embedded, so the file travels on
-its own.
+The data are not in this repository. The code reaches them through a key, `SOURCE_SPELLING`, which `R/Summary_Data/003-Data-paths.R` looks up in a paths file kept outside the project (`~/.agentkit/data_paths/Lavaan_Summary_Data.txt`, 1 `KEY=path` line per key, with `DERIVED`, `WORK`, `SHARE_DATA`, and `MPLUS` also required). The file it expects is a CSV with columns `infidelity`, `panoramic`, `succumb`, `girder`, and `women`; it can be rebuilt from the pattern counts in Thissen et al. (1993, Table 4.1) with the 1-line expansion in the postscript, after naming the item columns as above and adding `women` (1 for the counts in the women's column, 0 for the men's).
 
-The title-slide watermark is commented out in the control file's YAML, because
-the scaffold does not create the image and Quarto fails rather than warns on a
-missing background. To use one, drop an image at `FIGURES/watermark.png` and
-uncomment the four `title-slide-attributes` lines.
+Some files used by the post are not in the repository. `FIGURES/` holds 2 images under copyright (a modified Norman Rockwell painting and Thissen et al.'s Table 4.1), and `REFERENCES/` lacks the PDF of Muthén (1983) and its extracted text. The control file references the Rockwell image directly, so remove or replace that block before rendering. In the Mplus output files under `R/MPLUS_OUTPUT/`, the local data path has been replaced with `<MPLUS>/`.
 
-## Manuscripts (QMD to DOCX)
+## Project layout
 
-The manuscript is `R/<Analysis>/manuscript_Control.qmd`. Its YAML points at
-`../../TEMPLATES/reference_manuscript.docx` for formatting. Render with:
+The project follows [AgentKit](https://github.com/rnj0nes/AgentKit), the layout and set of instructions I use when working with AI coding agents; the post was written with Claude Opus 5.5. `AGENTS.md`, `CLAUDE.md`, and `.github/` hold the agent instructions, and `RULES_AND_LOGS/` holds the coding rules, the session log, and a list of analytic decisions with their reasons. The rest:
 
-```r
-source(here::here("R", "<Analysis>", "manuscript_Driver.R"))
-```
+- `R/Summary_Data/`: the driver, the control file, `010-Fit-models.R`, and the numbered helper scripts.
+- `RESULTS/`: the comparison tables and the saved summary statistics (aggregate only).
+- `R/MPLUS_OUTPUT/`: Mplus output for the delta and theta runs.
+- `DATA_DICTIONARY/`: a description of the spelling data file, built without copying any values.
+- `REPORTS/`: rendered posts, dated.
+- `TEMPLATES/`: the letter.css stylesheet, the APA citation style, and Word reference documents.
+- `bibliography.bib`: the references cited in the post.
 
-To produce a proposal or an internal report from the same source, change
-`reference-doc` in the YAML to `../../TEMPLATES/reference_proposal.docx` or
-`../../TEMPLATES/reference_report.docx` and render again.
+## References
 
-The driver writes `REPORTS/` by converting through LibreOffice rather than by
-copying. Word reports Quarto's DOCX output as damaged whenever the document
-holds flextable tables, and opens a recovered copy named "Document 1" instead
-of your file. `002-Word-safe-docx.R` re-encodes the file so Word opens it
-directly. `RENDER/` still holds Quarto's own output, so compare against it if a
-table looks wrong.
+Muthén, B. (1983). Latent variable structural equation modeling with categorical data. *Journal of Econometrics, 22*(1-2), 43-65.
 
-LibreOffice is optional. Without it the driver copies the file unchanged, still
-writes the dated document to `REPORTS/`, and prints a note explaining what the
-conversion would have fixed. Installing LibreOffice later needs no change to
-this project. It is free, and nothing else here uses it:
-https://www.libreoffice.org/download/
+Rosseel, Y. (2012). lavaan: An R package for structural equation modeling. *Journal of Statistical Software, 48*(2), 1-36. https://doi.org/10.18637/jss.v048.i02
 
-## Data analysis (QMD to R to DOCX), when you get there
-
-Put analysis code in your analysis folder, following the numbered convention
-(`000-Libraries.R`, `001-Environment-settings.R`, then your analysis steps).
-Read data with `data_path()`, write interim files to `data_path("WORK", ...)`,
-and save the numbers a report cites with `save_result()`. Your agent writes
-this code from `DATA_DICTIONARY/` and leaves it for you to run.
-Write tables to `MD/` and figures to `FIGURES/` with stable filenames, then
-refer to them from the manuscript control file. Because those folders are shared
-by every analysis, use names that will not collide. The definition of done for a
-coding task is in `AGENTS.md`: the driver runs end to end, the tables and
-figures exist, and citations compile.
-
-## Logging your work
-
-Say "log this session" and the agent appends a dated entry to
-`RULES_AND_LOGS/SESSION_LOGS.md` and `RULES_AND_LOGS/DECISIONS.md`. Use this at the end
-of a working session so you do not lose the reasoning when you return. Each
-session log entry ends with a Status block, two lines that say where the work
-stands and what comes next.
+Thissen, D., Steinberg, L., & Wainer, H. (1993). Detection of differential item functioning using the parameters of item response models. In P. W. Holland & H. Wainer (Eds.), *Differential item functioning* (pp. 67-113). Lawrence Erlbaum Associates.
